@@ -1,4 +1,5 @@
 // Dubai Startups Daily CMS server: JSON API + image uploads + (in production) the built site.
+import "./env.js";
 import express from "express";
 import fs from "node:fs";
 import path from "node:path";
@@ -6,7 +7,16 @@ import crypto from "node:crypto";
 import { fileURLToPath } from "node:url";
 import * as store from "./store.js";
 import { validateArticle } from "./validate.js";
-import { checkPassword, issueToken, requireAuth, loginLimiter, verifyToken, usingDefaultPassword } from "./auth.js";
+import {
+  ADMIN_EMAIL,
+  checkCredentials,
+  getSession,
+  issueToken,
+  requireAuth,
+  loginLimiter,
+  usingDefaultPassword,
+  usingWeakPassword,
+} from "./auth.js";
 import { generateSitemapXml, renderRouteHtml } from "./seo.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -23,9 +33,10 @@ const wrap = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).cat
 
 /* ---------- Auth ---------- */
 app.post("/api/login", loginLimiter, (req, res) => {
-  if (!checkPassword(req.body?.password)) {
+  const { email, password } = req.body || {};
+  if (!checkCredentials(email, password)) {
     req.recordFailure();
-    return res.status(401).json({ error: "That password isn’t right." });
+    return res.status(401).json({ error: "Invalid email or password." });
   }
   req.clearFailures();
   res.json({ token: issueToken() });
@@ -33,7 +44,8 @@ app.post("/api/login", loginLimiter, (req, res) => {
 
 app.get("/api/session", (req, res) => {
   const token = (req.get("authorization") || "").replace(/^Bearer /, "");
-  res.json({ ok: verifyToken(token) });
+  const session = getSession(token);
+  res.json({ ok: Boolean(session), ...(session ? { email: session.email } : {}) });
 });
 
 /* ---------- Articles ---------- */
@@ -150,7 +162,10 @@ app.use((err, _req, res, _next) => {
 
 app.listen(PORT, () => {
   console.log(`[cms] API on http://localhost:${PORT}/api`);
+  console.log(`[cms] Admin account: ${ADMIN_EMAIL}`);
   if (usingDefaultPassword) {
-    console.log('[cms] Admin password is the development default "dsd-admin". Set ADMIN_PASSWORD before deploying.');
+    console.log('[cms] WARNING: Admin password is the development default. Set a strong ADMIN_PASSWORD in .env.');
+  } else if (usingWeakPassword) {
+    console.log("[cms] WARNING: ADMIN_PASSWORD is weak. Use at least 12 characters with mixed case, numbers, and symbols.");
   }
 });

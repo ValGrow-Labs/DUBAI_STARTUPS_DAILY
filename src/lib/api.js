@@ -50,7 +50,7 @@ async function request(path, { method = "GET", body, auth = false } = {}) {
 
 export const api = {
   articles: () => request("/api/articles"),
-  login: (password) => request("/api/login", { method: "POST", body: { password } }),
+  login: (email, password) => request("/api/login", { method: "POST", body: { email, password } }),
   session: () => request("/api/session", { auth: true }),
   create: (article) => request("/api/articles", { method: "POST", body: article, auth: true }),
   update: (slug, article) => request(`/api/articles/${encodeURIComponent(slug)}`, { method: "PUT", body: article, auth: true }),

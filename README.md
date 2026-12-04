@@ -88,7 +88,7 @@ npm start        # one server: built site + API + uploads on :8787
 
 ## CMS
 
-Open **/admin** and sign in. Default dev password: `dsd-admin`.
+Open **/admin** and sign in with `ADMIN_EMAIL` and `ADMIN_PASSWORD` configured in `.env`.
 
 - Create, edit and delete stories: headline, summary, block body (paragraph / heading / quote), section, author, date, read time (auto), slug (auto from headline), cover image (upload or URL), caption, topics.
 - **Lead story** puts a story in the home-page hero (only one at a time). **Most read** pins it to the Most read list.
@@ -98,14 +98,15 @@ How it works:
 
 - `server/` is a small Express app. Stories live in `server/data/content.json` (seeded from `src/data/stories-*.js` on first run); uploads go to `server/data/uploads/`. Both are git-ignored runtime data, so back up that folder.
 - The site loads `/api/articles` at startup and falls back to the bundled stories if the API is unreachable.
-- Auth is a single admin password with signed 12-hour tokens and a login rate limit.
+- Auth uses `ADMIN_EMAIL` + `ADMIN_PASSWORD` with signed 12-hour tokens and a login rate limit (5 attempts / 15 min).
 
 Before deploying, set:
 
 | Variable          | Purpose                                         |
 | ----------------- | ----------------------------------------------- |
-| `ADMIN_PASSWORD`  | Admin login password (required in production)   |
-| `SESSION_SECRET`  | Token signing secret (optional, recommended)    |
+| `ADMIN_EMAIL`     | Admin login email (default `admin@dubaistartupsdaily.ae`) |
+| `ADMIN_PASSWORD`  | Strong admin login password (required in production) |
+| `SESSION_SECRET`  | Token signing secret (recommended)              |
 | `PORT`            | Server port (default 8787)                      |
 | `DSD_DATA_DIR`    | Where content + uploads are stored              |
 
