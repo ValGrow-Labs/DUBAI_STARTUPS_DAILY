@@ -1,5 +1,5 @@
 // Tests for the Central CMS adapter (server/cms.js), the public-list merge (src/data/merge-cms.js), the server
-// routes shared by Express and Vercel (server/cms-routes.js) and the Vercel functions in api/.
+// routes (server/cms-routes.js).
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
@@ -22,11 +22,10 @@ import {
   withCmsArticles,
 } from "../server/cms-routes.js";
 import { generateSitemapXml, getLocalArticleBySlug, getLocalArticlesForSitemap } from "../server/seo.js";
-import { HTML_TEMPLATE } from "../api/_template.js";
-import renderHandler from "../api/render.js";
-import sitemapHandler from "../api/sitemap.js";
-import cmsListHandler from "../api/cms/articles/index.js";
-import cmsArticleHandler from "../api/cms/articles/[slug].js";
+import { readFileSync } from "node:fs";
+
+/** The page template the server fills in: the site's own index.html. */
+const HTML_TEMPLATE = readFileSync(new URL("../index.html", import.meta.url), "utf8");
 
 /** A CmsArticle as the shared client returns it. */
 function cmsArticle(over = {}) {
@@ -273,9 +272,9 @@ test("with no CMS stories the site's list is returned untouched", () => {
   assert.equal(mergeCmsArticles(own, { error: "nope" }), own);
 });
 
-/* ---------- server routes (Express and Vercel share these) ---------- */
+/* ---------- server routes (Express) ---------- */
 
-/** A response object with the methods Express and Vercel both give handlers. */
+/** A response object with the methods Express gives handlers. */
 function mockRes() {
   return {
     statusCode: 200,
@@ -378,125 +377,4 @@ test("the sitemap lists CMS stories too; with none it gets exactly our own list"
   assert.equal(merged.length, local.length + 1);
   assert.match(generateSitemapXml(merged), new RegExp(`/article/${CMS_SLUG}</loc>`));
   assert.equal(await withCmsArticles(local, { getCmsArticles: async () => [] }), local);
-});
-
-/* ---------- the Vercel functions, through the real client with CENTRAL_CMS_URL and a fake fetch ---------- */
-
-let cmsHost = 0;
-/** Runs fn with CENTRAL_CMS_URL set to a fresh address (or unset) and the global fetch faked. */
-async function withEnvCms(baseUrl, respond, fn) {
-  const saved = { url: process.env.CENTRAL_CMS_URL, fetch: globalThis.fetch, warn: console.warn };
-  const { fn: fake, urls } = fakeFetch(respond);
-  if (baseUrl === undefined) delete process.env.CENTRAL_CMS_URL;
-  else process.env.CENTRAL_CMS_URL = baseUrl;
-  globalThis.fetch = fake;
-  console.warn = () => {};
-  try {
-    return await fn(urls);
-  } finally {
-    if (saved.url === undefined) delete process.env.CENTRAL_CMS_URL;
-    else process.env.CENTRAL_CMS_URL = saved.url;
-    globalThis.fetch = saved.fetch;
-    console.warn = saved.warn;
-  }
-}
-
-const cmsApi = (url) =>
-  url.includes("/api/public/articles?")
-    ? json({ articles: [apiArticle()] })
-    : url.includes(`/api/public/articles/${CMS_SLUG}?`)
-      ? json({ article: apiArticle() })
-      : json({ error: "Not found" }, 404);
-
-const get = (query = {}) => ({ method: "GET", url: "/", query });
-const VERCEL_SITE_URL = (process.env.SITE_URL || process.env.VITE_SITE_URL || "https://dubaistartupsdaily.com").replace(/\/$/, "");
-
-test("Vercel: /api/cms/articles and /api/cms/articles/[slug] serve the CMS stories", async () => {
-  await withEnvCms(`https://cms${++cmsHost}.test`, cmsApi, async () => {
-    const list = mockRes();
-    await cmsListHandler(get(), list);
-    assert.equal(list.statusCode, 200);
-    assert.deepEqual(JSON.parse(list.body).map((a) => a.slug), [CMS_SLUG]);
-
-    const one = mockRes();
-    await cmsArticleHandler(get({ slug: CMS_SLUG }), one);
-    assert.equal(one.statusCode, 200);
-    assert.equal(JSON.parse(one.body).title, "Citi invests in Abu Dhabi fintech CredibleX");
-
-    const missing = mockRes();
-    await cmsArticleHandler(get({ slug: "no-such-story" }), missing);
-    assert.equal(missing.statusCode, 404);
-
-    const post = mockRes();
-    await cmsListHandler({ method: "POST", query: {} }, post);
-    assert.equal(post.statusCode, 405);
-  });
-});
-
-test("Vercel: render.js gives a CMS story's page 200, its title and a 60 s cache; unknown slugs stay 404", async () => {
-  await withEnvCms(`https://cms${++cmsHost}.test`, cmsApi, async (urls) => {
-    const page = mockRes();
-    await renderHandler(get({ path: `/article/${CMS_SLUG}` }), page);
-    assert.equal(page.statusCode, 200);
-    assert.match(page.body, /<title>Citi invests in Abu Dhabi fintech CredibleX · Dubai Startups Daily<\/title>/);
-    assert.match(page.body, /<meta name="description" content="CredibleX has closed its Series A round\." \/>/);
-    assert.equal(page.headers["cache-control"], CMS_PAGE_CACHE);
-
-    const before = urls.length;
-    const own = mockRes();
-    await renderHandler(get({ path: `/article/${OWN.slug}` }), own);
-    assert.equal(own.statusCode, 200);
-    assert.equal(own.headers["cache-control"], "public, s-maxage=300, stale-while-revalidate=600");
-    assert.equal(urls.length, before, "our own story never asks the CMS");
-
-    const missing = mockRes();
-    await renderHandler(get({ path: "/article/no-such-story" }), missing);
-    assert.equal(missing.statusCode, 404);
-    assert.equal(missing.headers["cache-control"], "no-store");
-  });
-});
-
-test("Vercel: sitemap.js lists the CMS stories", async () => {
-  await withEnvCms(`https://cms${++cmsHost}.test`, cmsApi, async () => {
-    const res = mockRes();
-    await sitemapHandler(get(), res);
-    assert.equal(res.statusCode, 200);
-    assert.match(res.body, new RegExp(`/article/${CMS_SLUG}</loc>`));
-  });
-});
-
-test("Vercel: with CENTRAL_CMS_URL unset nothing asks the CMS and pages are as before", async () => {
-  await withEnvCms(undefined, cmsApi, async (urls) => {
-    const page = mockRes();
-    await renderHandler(get({ path: `/article/${CMS_SLUG}` }), page);
-    assert.equal(page.statusCode, 404);
-
-    const sitemap = mockRes();
-    await sitemapHandler(get(), sitemap);
-    assert.equal(sitemap.body, generateSitemapXml(getLocalArticlesForSitemap(), VERCEL_SITE_URL));
-
-    const list = mockRes();
-    await cmsListHandler(get(), list);
-    assert.deepEqual(JSON.parse(list.body), []);
-    assert.equal(urls.length, 0);
-  });
-});
-
-test("Vercel: an unreachable CMS gives 404 and an empty list quickly, without throwing", async () => {
-  await withEnvCms(
-    `https://cms${++cmsHost}.test`,
-    async () => {
-      throw new Error("connect ECONNREFUSED 127.0.0.1:9");
-    },
-    async () => {
-      const started = Date.now();
-      const page = mockRes();
-      await renderHandler(get({ path: `/article/${CMS_SLUG}` }), page);
-      assert.equal(page.statusCode, 404);
-      const list = mockRes();
-      await cmsListHandler(get(), list);
-      assert.deepEqual(JSON.parse(list.body), []);
-      assert.ok(Date.now() - started < 1000);
-    }
-  );
 });

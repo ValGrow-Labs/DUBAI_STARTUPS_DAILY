@@ -118,7 +118,7 @@ With `CENTRAL_CMS_URL` set on the server, the public pages also show the stories
 - **Turning it on in production:** set `CENTRAL_CMS_URL` (e.g. `https://cms.example.com`) in the site's environment variables in Coolify, then redeploy. It is server-only: never give it a `VITE_` name. Locally, put it in `.env` (see `.env.example`). Unset, the site behaves exactly as before.
 - `server/cms.js` reads them through `server/cms-client.js` (a generated JS copy of the Central CMS repo's `site-client/cms-client.ts`; regenerate it rather than editing it) and maps them to our story shape. CMS sections map to ours: ecosystem and launches → Startup News, funding → Funding & Investment, anything else → Startup News.
 - `GET /api/cms/articles` and `GET /api/cms/articles/:slug` serve them. The site merges them into its lists, newest first; our own story wins when a slug is in both. The admin never sees them, so they can't be edited or deleted here.
-- `/article/<slug>` pages for CMS stories get HTTP 200 with their own title, description and canonical (our URL), and `/sitemap.xml` lists them. `server/cms-routes.js` holds this for the Express server; the Vercel functions in `api/` (`api/cms/articles/`, `api/render.js`, `api/sitemap.js`) use the same code.
+- `/article/<slug>` pages for CMS stories get HTTP 200 with their own title, description and canonical (our URL), and `/sitemap.xml` lists them. `server/cms-routes.js` holds this for the Express server.
 - Requests give up after 3 s and results are cached for 60 s, so a slow or down CMS never blocks the site.
 - `npm test` runs the adapter and route tests (`tests/cms.test.mjs`).
 

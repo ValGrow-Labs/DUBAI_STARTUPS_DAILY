@@ -1,6 +1,6 @@
 // Central CMS stories on the server side of the site: the JSON routes, article-page metadata and the sitemap.
-// Shared by the Express server (`npm start`) and the Vercel functions in api/, so both behave the same.
-// No framework imports: handlers only use res.status / res.setHeader / res.send, which Express and Vercel both provide.
+// Used by the Express server (`npm start`).
+// No framework imports: handlers only use res.status / res.setHeader / res.send.
 import { getCmsArticles, getCmsArticle } from "./cms.js";
 import { renderRouteHtml } from "./seo.js";
 import { mergeCmsArticles } from "../src/data/merge-cms.js";
