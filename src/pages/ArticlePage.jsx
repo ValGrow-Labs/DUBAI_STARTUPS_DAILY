@@ -1,28 +1,74 @@
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import { useParams, Link } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, Check, Link2 } from "lucide-react";
 import { getArticle, getCategory, formatDate, initials, relatedArticles } from "@/data/articles";
+import { api } from "@/lib/api";
+import { LogoMark } from "@/components/Logo";
 import CategoryTag from "@/components/CategoryTag";
 import { StoryCard } from "@/components/ArticleCard";
 import SectionHead from "@/components/SectionHead";
 import Briefing from "@/components/Briefing";
 import Reveal from "@/components/Reveal";
 
+const Quote = ({ children }) => (
+  <figure className="my-12 -mx-1 sm:-mx-8 rounded-tile bg-surface p-7 sm:p-10 ring-1 ring-line/10">
+    <span aria-hidden="true" className="block font-display text-[4rem] leading-[0.5] text-acc">“</span>
+    <blockquote
+      className="mt-4 font-display text-[1.55rem] sm:text-[2rem] font-semibold leading-[1.12] tracking-[-0.03em] text-ink"
+      style={{ fontVariationSettings: '"opsz" 36' }}
+    >
+      {children}
+    </blockquote>
+  </figure>
+);
+
 const Block = ({ b, first }) => {
   if (b.t === "h") return <h2>{b.x}</h2>;
-  if (b.t === "q")
-    return (
-      <figure className="my-12 -mx-1 sm:-mx-8 rounded-tile bg-surface p-7 sm:p-10 ring-1 ring-line/10">
-        <span aria-hidden="true" className="block font-display text-[4rem] leading-[0.5] text-acc">“</span>
-        <blockquote
-          className="mt-4 font-display text-[1.55rem] sm:text-[2rem] font-semibold leading-[1.12] tracking-[-0.03em] text-ink"
-          style={{ fontVariationSettings: '"opsz" 36' }}
-        >
-          {b.x}
-        </blockquote>
-      </figure>
-    );
+  if (b.t === "q") return <Quote>{b.x}</Quote>;
   return <p className={first ? "lede" : ""}>{b.x}</p>;
+};
+
+/* ---------- Central CMS bodies: plain data rendered as React elements, never injected HTML ---------- */
+const WEB_LINK = /^https?:\/\//i;
+
+const Inlines = ({ items = [] }) =>
+  items.map((s, i) => {
+    let node = String(s?.text ?? "");
+    if (s?.italic) node = <em>{node}</em>;
+    if (s?.bold) node = <strong className="font-semibold text-ink">{node}</strong>;
+    if (typeof s?.href === "string" && WEB_LINK.test(s.href)) {
+      node = (
+        <a
+          href={s.href}
+          target="_blank"
+          rel="nofollow noopener noreferrer"
+          className="font-semibold text-ink underline decoration-lime decoration-2 underline-offset-4"
+        >
+          {node}
+        </a>
+      );
+    }
+    return <Fragment key={i}>{node}</Fragment>;
+  });
+
+const CmsBlock = ({ b, first }) => {
+  if (b.type === "h2") return <h2><Inlines items={b.inlines} /></h2>;
+  if (b.type === "h3") return <h3><Inlines items={b.inlines} /></h3>;
+  if (b.type === "quote") return <Quote><Inlines items={b.inlines} /></Quote>;
+  if (b.type === "ul" || b.type === "ol") {
+    const List = b.type;
+    return (
+      <List>
+        {(b.items || []).map((item, i) => (
+          <li key={i}>
+            <Inlines items={item} />
+          </li>
+        ))}
+      </List>
+    );
+  }
+  return <p className={first ? "lede" : ""}><Inlines items={b.inlines} /></p>;
 };
 
 const ReadingProgress = () => {
@@ -49,15 +95,34 @@ const shareCls =
 
 const ArticlePage = () => {
   const { slug } = useParams();
-  const article = getArticle(slug);
+  const local = getArticle(slug);
+  // Not in the loaded list (e.g. a Central CMS story opened directly before the list arrived): ask the server.
+  const cms = useQuery({
+    queryKey: ["cms-article", slug],
+    queryFn: () => api.cmsArticle(slug),
+    enabled: !local && Boolean(slug),
+    retry: 0,
+    staleTime: 60_000,
+  });
+  const article = local || cms.data;
+  const loading = !article && cms.isLoading;
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
+    if (loading) return;
     document.title = article ? `${article.title} · Dubai Startups Daily` : "Story not found · Dubai Startups Daily";
     return () => {
       document.title = "Dubai Startups Daily";
     };
-  }, [article]);
+  }, [article, loading]);
+
+  if (loading) {
+    return (
+      <div className="grid min-h-[60vh] place-items-center" aria-busy="true" aria-label="Loading">
+        <LogoMark size={44} className="animate-pulse" />
+      </div>
+    );
+  }
 
   if (!article) {
     return (
@@ -156,14 +221,16 @@ const ArticlePage = () => {
           </div>
         </header>
 
-        <figure className="wrap mt-10 rise rise-4">
-          <div className="tile aspect-[4/3] sm:aspect-[16/9] lg:aspect-[21/9]">
-            <img src={article.image} alt={article.imageCaption || article.title} />
-          </div>
-          {article.imageCaption && (
-            <figcaption className="mt-3 max-w-[44rem] text-[0.82rem] leading-relaxed text-muted">{article.imageCaption}</figcaption>
-          )}
-        </figure>
+        {article.image && (
+          <figure className="wrap mt-10 rise rise-4">
+            <div className="tile aspect-[4/3] sm:aspect-[16/9] lg:aspect-[21/9]">
+              <img src={article.image} alt={article.imageCaption || article.title} />
+            </div>
+            {article.imageCaption && (
+              <figcaption className="mt-3 max-w-[44rem] text-[0.82rem] leading-relaxed text-muted">{article.imageCaption}</figcaption>
+            )}
+          </figure>
+        )}
 
         <div className="wrap mt-14 sm:mt-20 grid gap-12 lg:grid-cols-12">
           <aside className="hidden lg:block lg:col-span-3">
@@ -197,9 +264,9 @@ const ArticlePage = () => {
           </aside>
 
           <div className="lg:col-span-7 prose-dsd">
-            {blocks.map((b, i) => (
-              <Block key={i} b={b} first={i === 0} />
-            ))}
+            {Array.isArray(article.cmsBlocks)
+              ? article.cmsBlocks.map((b, i) => <CmsBlock key={i} b={b} first={i === 0} />)
+              : blocks.map((b, i) => <Block key={i} b={b} first={i === 0} />)}
 
             {!!article.tags?.length && (
               <ul className="mt-10 flex flex-wrap gap-2 lg:hidden" aria-label="Topics">
@@ -214,7 +281,11 @@ const ArticlePage = () => {
             )}
 
             <p className="mt-12 border-t hairline pt-6 text-[0.9rem] leading-relaxed text-muted">
-              {article.author} is {/^[AEIOU]/i.test(article.authorRole) ? "an" : "a"} {article.authorRole.toLowerCase()} at Dubai Startups Daily.
+              {!article.cms && (
+                <>
+                  {article.author} is {/^[AEIOU]/i.test(article.authorRole) ? "an" : "a"} {article.authorRole.toLowerCase()} at Dubai Startups Daily.{" "}
+                </>
+              )}
               Tips and corrections:{" "}
               <a href="mailto:desk@dubaistartupsdaily.ae" className="font-semibold text-ink underline decoration-lime decoration-2 underline-offset-4">
                 desk@dubaistartupsdaily.ae

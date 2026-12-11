@@ -1,17 +1,22 @@
 import { ARTICLES_A } from "./stories-a";
 import { ARTICLES_B } from "./stories-b";
 import { CATEGORIES } from "./categories.js";
+import { mergeCmsArticles } from "./merge-cms.js";
 
 export { CATEGORIES };
 
 /** Bundled stories: used until the CMS responds, and as an offline fallback. */
 export const SEED_ARTICLES = [...ARTICLES_A, ...ARTICLES_B];
 
-// Live list. `let` export = live binding, so importers always see the latest set.
+// The site's own stories (from /api/articles).
+let LOCAL = SEED_ARTICLES;
+
+// Live list: our stories plus any Central CMS stories. `let` export = live binding, so importers always see the latest set.
 export let ARTICLES = SEED_ARTICLES;
 
-export const setArticles = (list) => {
-  if (Array.isArray(list) && list.length) ARTICLES = list;
+export const setArticles = (list, cmsList) => {
+  if (Array.isArray(list) && list.length) LOCAL = list;
+  ARTICLES = mergeCmsArticles(LOCAL, cmsList);
 };
 
 export const byDateDesc = (a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0);

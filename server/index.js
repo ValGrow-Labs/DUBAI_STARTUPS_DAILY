@@ -6,6 +6,7 @@ import crypto from "node:crypto";
 import { fileURLToPath } from "node:url";
 import * as store from "./store.js";
 import { validateArticle } from "./validate.js";
+import { getCmsArticles, getCmsArticle } from "./cms.js";
 import { checkPassword, issueToken, requireAuth, loginLimiter, verifyToken, usingDefaultPassword } from "./auth.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -45,6 +46,23 @@ app.get("/api/articles/:slug", (req, res) => {
   if (!a) return res.status(404).json({ error: "Story not found." });
   res.json(a);
 });
+
+/* ---------- Central CMS stories (public, read-only; the admin never sees them) ---------- */
+app.get(
+  "/api/cms/articles",
+  wrap(async (_req, res) => {
+    res.set("Cache-Control", "no-store").json(await getCmsArticles());
+  })
+);
+
+app.get(
+  "/api/cms/articles/:slug",
+  wrap(async (req, res) => {
+    const a = await getCmsArticle(req.params.slug);
+    if (!a) return res.status(404).json({ error: "Story not found." });
+    res.set("Cache-Control", "no-store").json(a);
+  })
+);
 
 app.post(
   "/api/articles",
@@ -107,6 +125,7 @@ app.use((err, _req, res, _next) => {
 
 app.listen(PORT, () => {
   console.log(`[cms] API on http://localhost:${PORT}/api`);
+  if (process.env.CENTRAL_CMS_URL?.trim()) console.log(`[cms] Showing Central CMS stories from ${process.env.CENTRAL_CMS_URL.trim()}`);
   if (usingDefaultPassword) {
     console.log('[cms] Admin password is the development default "dsd-admin". Set ADMIN_PASSWORD before deploying.');
   }

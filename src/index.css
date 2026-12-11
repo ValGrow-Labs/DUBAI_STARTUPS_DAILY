@@ -152,6 +152,28 @@
   letter-spacing: -0.025em;
   margin: 3rem 0 1rem;
 }
+/* Sub-headings and lists only appear in Central CMS stories. */
+.prose-dsd > h3 {
+  @apply font-display text-ink;
+  font-size: 1.3rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  margin: 2.25rem 0 0.75rem;
+}
+.prose-dsd > ul,
+.prose-dsd > ol {
+  @apply text-body;
+  font-size: 1.15rem;
+  line-height: 1.78;
+  margin-bottom: 1.45rem;
+  padding-left: 1.4rem;
+}
+.prose-dsd > ul { list-style: disc; }
+.prose-dsd > ol { list-style: decimal; }
+.prose-dsd > ul > li + li,
+.prose-dsd > ol > li + li { margin-top: 0.4rem; }
+.prose-dsd > ul > li::marker,
+.prose-dsd > ol > li::marker { color: rgb(var(--acc)); }
 
 /* ---------- Motion ---------- */
 @keyframes rise {

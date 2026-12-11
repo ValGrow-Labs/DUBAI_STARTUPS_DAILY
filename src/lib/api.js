@@ -50,6 +50,9 @@ async function request(path, { method = "GET", body, auth = false } = {}) {
 
 export const api = {
   articles: () => request("/api/articles"),
+  // Central CMS stories, already in the site's shape. Public pages only, never the admin.
+  cmsArticles: () => request("/api/cms/articles"),
+  cmsArticle: (slug) => request(`/api/cms/articles/${encodeURIComponent(slug)}`),
   login: (password) => request("/api/login", { method: "POST", body: { password } }),
   session: () => request("/api/session", { auth: true }),
   create: (article) => request("/api/articles", { method: "POST", body: article, auth: true }),

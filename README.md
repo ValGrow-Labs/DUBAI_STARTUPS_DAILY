@@ -33,6 +33,16 @@ Before deploying, set:
 | `SESSION_SECRET`  | Token signing secret (optional, recommended)    |
 | `PORT`            | Server port (default 8787)                      |
 | `DSD_DATA_DIR`    | Where content + uploads are stored              |
+| `CENTRAL_CMS_URL` | Central CMS address, e.g. `https://cms.example.com` (optional; see below) |
+
+## Central CMS stories
+
+With `CENTRAL_CMS_URL` set on the server (see `.env.example`), the public pages also show the stories the Central CMS has published for this site (CMS slug `dubai-startups-daily`), alongside our own.
+
+- `server/cms.js` reads them through `server/cms-client.js` (a generated JS copy of the Central CMS repo's `site-client/cms-client.ts`; regenerate it rather than editing it) and maps them to our story shape. CMS sections map to ours: ecosystem and launches → Startup News, funding → Funding & Investment, anything else → Startup News.
+- `GET /api/cms/articles` and `GET /api/cms/articles/:slug` serve them. The site merges them into its lists, newest first; our own story wins when a slug is in both. The admin never sees them, so they can't be edited or deleted here.
+- Requests give up after 3 s and results are cached for 60 s, so a slow or down CMS never blocks the site. Unset, the site behaves exactly as before.
+- `npm test` runs the adapter tests (`tests/cms.test.mjs`).
 
 ## Design system
 

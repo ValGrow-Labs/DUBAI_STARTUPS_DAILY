@@ -125,7 +125,7 @@ const SearchPage = () => {
                       <p className="meta mt-3">{a.author} · {a.readTime} min read</p>
                     </div>
                     <div className="hidden sm:block tile aspect-[4/3] !rounded-card">
-                      <img src={a.image} alt="" loading="lazy" />
+                      {a.image && <img src={a.image} alt="" loading="lazy" />}
                     </div>
                   </li>
                 ))}

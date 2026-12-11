@@ -135,8 +135,9 @@ const Founders = () => {
 const HomePage = () => {
   const lead = featuredArticle();
   const pool = latestArticles(30).filter((a) => a.slug !== lead.slug);
-  const side = pool.slice(0, 2);
-  const latest = pool.slice(2, 8);
+  // The side tiles are picture-led, so stories without a picture (usually Central CMS ones) go to Latest instead.
+  const side = pool.filter((a) => a.image).slice(0, 2);
+  const latest = pool.filter((a) => !side.includes(a)).slice(0, 6);
 
   return (
     <div data-testid="home-page" className="pb-20">
