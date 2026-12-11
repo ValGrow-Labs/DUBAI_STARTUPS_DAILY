@@ -7,7 +7,6 @@ import crypto from "node:crypto";
 import { fileURLToPath } from "node:url";
 import * as store from "./store.js";
 import { validateArticle } from "./validate.js";
-import { getCmsArticles, getCmsArticle } from "./cms.js";
 import {
   ADMIN_EMAIL,
   checkCredentials,
@@ -18,7 +17,8 @@ import {
   usingDefaultPassword,
   usingWeakPassword,
 } from "./auth.js";
-import { generateSitemapXml, renderRouteHtml } from "./seo.js";
+import { generateSitemapXml } from "./seo.js";
+import { sendCmsArticles, sendCmsArticle, renderRouteHtmlWithCms, withCmsArticles } from "./cms-routes.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.PORT) || 8787;
@@ -61,21 +61,8 @@ app.get("/api/articles/:slug", (req, res) => {
 });
 
 /* ---------- Central CMS stories (public, read-only; the admin never sees them) ---------- */
-app.get(
-  "/api/cms/articles",
-  wrap(async (_req, res) => {
-    res.set("Cache-Control", "no-store").json(await getCmsArticles());
-  })
-);
-
-app.get(
-  "/api/cms/articles/:slug",
-  wrap(async (req, res) => {
-    const a = await getCmsArticle(req.params.slug);
-    if (!a) return res.status(404).json({ error: "Story not found." });
-    res.set("Cache-Control", "no-store").json(a);
-  })
-);
+app.get("/api/cms/articles", wrap((req, res) => sendCmsArticles(req, res)));
+app.get("/api/cms/articles/:slug", wrap((req, res) => sendCmsArticle(req, res, req.params.slug)));
 
 app.post(
   "/api/articles",
@@ -140,11 +127,15 @@ Sitemap: https://dubai-startups-daily.vercel.app/sitemap.xml
 `);
 });
 
-app.get("/sitemap.xml", (_req, res) => {
-  res.set("Content-Type", "application/xml; charset=utf-8");
-  res.set("Cache-Control", "public, max-age=300");
-  res.send(generateSitemapXml(store.list()));
-});
+app.get(
+  "/sitemap.xml",
+  wrap(async (_req, res) => {
+    const articles = await withCmsArticles(store.list());
+    res.set("Content-Type", "application/xml; charset=utf-8");
+    res.set("Cache-Control", "public, max-age=300");
+    res.send(generateSitemapXml(articles));
+  })
+);
 
 app.get("/sitemap-news.xml", (_req, res) => {
   res.status(404).set("Content-Type", "text/plain; charset=utf-8").send("Not found.");
@@ -154,18 +145,22 @@ app.get("/sitemap-news.xml", (_req, res) => {
 if (fs.existsSync(DIST)) {
   app.use(express.static(DIST, { index: false }));
 
-  app.get(/^(?!\/api\/).*/, (req, res) => {
-    try {
-      const template = fs.readFileSync(path.join(DIST, "index.html"), "utf8");
-      const { status, html } = renderRouteHtml(template, req.path, {
-        getArticle: store.get,
-        getArticles: store.list,
-      });
-      res.status(status).send(html);
-    } catch {
-      res.sendFile(path.join(DIST, "index.html"));
-    }
-  });
+  app.get(
+    /^(?!\/api\/).*/,
+    wrap(async (req, res) => {
+      try {
+        const template = fs.readFileSync(path.join(DIST, "index.html"), "utf8");
+        // Same as renderRouteHtml, but an /article/<slug> we don't have is looked up in the Central CMS before 404.
+        const { status, html } = await renderRouteHtmlWithCms(template, req.path, {
+          getArticle: store.get,
+          getArticles: store.list,
+        });
+        res.status(status).send(html);
+      } catch {
+        res.sendFile(path.join(DIST, "index.html"));
+      }
+    })
+  );
 }
 
 app.use("/api", (_req, res) => res.status(404).json({ error: "Not found." }));

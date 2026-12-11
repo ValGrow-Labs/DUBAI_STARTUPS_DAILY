@@ -17,6 +17,7 @@ export const DEFAULT_CATEGORY = "startup-news";
 const AUTHOR_ROLE = "Staff writer";
 const DUBAI_OFFSET_MS = 4 * 60 * 60 * 1000; // Asia/Dubai is UTC+4 all year (no daylight saving)
 const BLOCK_KIND = { p: "p", h2: "h", h3: "h", quote: "q" };
+const text = (v) => (typeof v === "string" ? v.trim() : "");
 
 export function mapCategory(category) {
   const slug = typeof category?.slug === "string" ? category.slug : "";
@@ -66,6 +67,9 @@ export function toSiteArticle(a) {
     trending: false,
     blocks: plainBlocks(blocks),
     cmsBlocks: blocks,
+    // Page metadata, defaulted like our own stories (server/validate.js). No canonicalUrl: the canonical is our own URL.
+    seoTitle: text(a.seoTitle) || a.title,
+    metaDescription: text(a.metaDescription) || a.excerpt || "",
   };
 }
 
@@ -86,8 +90,13 @@ export function createCmsArticles(options = {}) {
   };
 }
 
+// One client (and cache) for the current CENTRAL_CMS_URL, shared by every route. Made on first use, so .env is loaded by then.
 let shared = null;
-const source = () => (shared ??= createCmsArticles({ baseUrl: process.env.CENTRAL_CMS_URL }));
+const source = () => {
+  const baseUrl = process.env.CENTRAL_CMS_URL;
+  if (!shared || shared.baseUrl !== baseUrl) shared = { baseUrl, cms: createCmsArticles({ baseUrl }) };
+  return shared.cms;
+};
 
 export const getCmsArticles = (limit) => source().getCmsArticles(limit);
 export const getCmsArticle = (slug) => source().getCmsArticle(slug);

@@ -1,5 +1,6 @@
 import { HTML_TEMPLATE } from "./_template.js";
-import { renderRouteHtml, getLocalArticleBySlug, getLocalArticlesForSitemap } from "../server/seo.js";
+import { getLocalArticleBySlug, getLocalArticlesForSitemap } from "../server/seo.js";
+import { renderRouteHtmlWithCms, CMS_PAGE_CACHE } from "../server/cms-routes.js";
 
 export default async function handler(req, res) {
   const rawPath =
@@ -17,7 +18,8 @@ export default async function handler(req, res) {
     return;
   }
 
-  const { status, html } = renderRouteHtml(HTML_TEMPLATE, normalized, {
+  // renderRouteHtml, but an /article/<slug> we don't have is looked up in the Central CMS before 404.
+  const { status, html, cms } = await renderRouteHtmlWithCms(HTML_TEMPLATE, normalized, {
     getArticle: getLocalArticleBySlug,
     getArticles: getLocalArticlesForSitemap,
   });
@@ -26,6 +28,8 @@ export default async function handler(req, res) {
   res.setHeader("Content-Type", "text/html; charset=utf-8");
   if (status === 404 || normalized.startsWith("/admin") || normalized === "/search") {
     res.setHeader("Cache-Control", "no-store");
+  } else if (cms) {
+    res.setHeader("Cache-Control", CMS_PAGE_CACHE);
   } else {
     res.setHeader("Cache-Control", "public, s-maxage=300, stale-while-revalidate=600");
   }
