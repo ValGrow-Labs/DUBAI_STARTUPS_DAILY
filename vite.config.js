@@ -6,9 +6,12 @@ import path from 'path'
 export default defineConfig({
   plugins: [react()],
   server: {
+    port: Number(process.env.VITE_PORT) || 3000,
     proxy: {
       '/api': 'http://localhost:8787',
       '/uploads': 'http://localhost:8787',
+      '/sitemap.xml': 'http://localhost:8787',
+      '/sitemap-news.xml': 'http://localhost:8787',
     },
   },
   // Pre-bundle React packages in one pass so the dev server never ends up with two React copies.

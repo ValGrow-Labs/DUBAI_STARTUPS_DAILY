@@ -6,14 +6,25 @@ import ContentProvider from "@/context/ContentContext";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import ScrollToTop from "@/components/ScrollToTop";
+import SEO from "@/components/SEO";
 import HomePage from "@/pages/HomePage";
 import CategoryPage from "@/pages/CategoryPage";
 import ArticlePage from "@/pages/ArticlePage";
 import SearchPage from "@/pages/SearchPage";
 import AboutPage from "@/pages/AboutPage";
+import SetupPage from "@/pages/SetupPage";
+import EventsPage from "@/pages/EventsPage";
+import JobsPage from "@/pages/JobsPage";
 
 const NotFound = () => (
   <div className="wrap py-24 sm:py-32" data-testid="not-found-page">
+    <SEO
+      title="Page Not Found"
+      description="The page you requested could not be found on Dubai Startups Daily."
+      noindex
+      nofollow
+      canonical={false}
+    />
     <p
       aria-hidden="true"
       className="font-display text-[8rem] sm:text-[13rem] font-extrabold leading-[0.8] tracking-[-0.07em] text-lime"
@@ -43,6 +54,10 @@ const AnimatedRoutes = () => {
         <Route path="/" element={<HomePage />} />
         <Route path="/category/:slug" element={<CategoryPage />} />
         <Route path="/article/:slug" element={<ArticlePage />} />
+        <Route path="/setup" element={<SetupPage />} />
+        <Route path="/guides" element={<SetupPage />} />
+        <Route path="/events" element={<EventsPage />} />
+        <Route path="/jobs" element={<JobsPage />} />
         <Route path="/search" element={<SearchPage />} />
         <Route path="/about" element={<AboutPage />} />
         <Route path="*" element={<NotFound />} />

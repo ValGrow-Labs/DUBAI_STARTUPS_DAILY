@@ -4,7 +4,10 @@ import { ArrowLeft, ArrowRight, Eye, EyeOff } from "lucide-react";
 import { api } from "@/lib/api";
 import { LogoMark } from "@/components/Logo";
 
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
 const Login = ({ onSignIn }) => {
+  const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [show, setShow] = useState(false);
   const [error, setError] = useState("");
@@ -12,11 +15,13 @@ const Login = ({ onSignIn }) => {
 
   const submit = async (e) => {
     e.preventDefault();
-    if (!password) return setError("Enter the admin password.");
+    const trimmedEmail = email.trim();
+    if (!EMAIL_RE.test(trimmedEmail)) return setError("Enter a valid admin email.");
+    if (!password) return setError("Enter your password.");
     setBusy(true);
     setError("");
     try {
-      const { token } = await api.login(password);
+      const { token } = await api.login(trimmedEmail, password);
       onSignIn(token);
     } catch (err) {
       setError(err.message);
@@ -56,36 +61,56 @@ const Login = ({ onSignIn }) => {
         <div className="m-auto w-full max-w-sm py-12">
           <LogoMark size={44} className="lg:hidden" />
           <h1 className="display mt-6 lg:mt-0 text-[2.4rem] leading-none">Sign in</h1>
-          <p className="mt-2 text-[0.95rem] text-muted">Enter the admin password to manage stories.</p>
+          <p className="mt-2 text-[0.95rem] text-muted">Enter your admin email and password to manage stories.</p>
 
           <form onSubmit={submit} className="mt-8" noValidate>
-            <label htmlFor="pw" className="text-[0.85rem] font-semibold text-ink">Password</label>
-            <div className="relative mt-2">
+            <div>
+              <label htmlFor="email" className="text-[0.85rem] font-semibold text-ink">Email</label>
               <input
-                id="pw"
-                type={show ? "text" : "password"}
-                autoComplete="current-password"
+                id="email"
+                type="email"
+                autoComplete="email"
                 autoFocus
-                value={password}
+                value={email}
                 onChange={(e) => {
-                  setPassword(e.target.value);
+                  setEmail(e.target.value);
                   setError("");
                 }}
                 aria-invalid={!!error}
-                aria-describedby={error ? "pw-err" : undefined}
-                className="field pr-12"
+                aria-describedby={error ? "auth-err" : undefined}
+                className="field mt-2"
               />
-              <button
-                type="button"
-                onClick={() => setShow((s) => !s)}
-                aria-label={show ? "Hide password" : "Show password"}
-                className="absolute right-2 top-1/2 -translate-y-1/2 grid h-8 w-8 place-items-center rounded-full text-muted hover:text-ink"
-              >
-                {show ? <EyeOff size={16} /> : <Eye size={16} />}
-              </button>
             </div>
+
+            <div className="mt-4">
+              <label htmlFor="pw" className="text-[0.85rem] font-semibold text-ink">Password</label>
+              <div className="relative mt-2">
+                <input
+                  id="pw"
+                  type={show ? "text" : "password"}
+                  autoComplete="current-password"
+                  value={password}
+                  onChange={(e) => {
+                    setPassword(e.target.value);
+                    setError("");
+                  }}
+                  aria-invalid={!!error}
+                  aria-describedby={error ? "auth-err" : undefined}
+                  className="field pr-12"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShow((s) => !s)}
+                  aria-label={show ? "Hide password" : "Show password"}
+                  className="absolute right-2 top-1/2 -translate-y-1/2 grid h-8 w-8 place-items-center rounded-full text-muted hover:text-ink"
+                >
+                  {show ? <EyeOff size={16} /> : <Eye size={16} />}
+                </button>
+              </div>
+            </div>
+
             {error && (
-              <p id="pw-err" role="alert" className="mt-2.5 text-[0.85rem] font-medium text-red-500 dark:text-red-400">
+              <p id="auth-err" role="alert" className="mt-2.5 text-[0.85rem] font-medium text-red-500 dark:text-red-400">
                 {error}
               </p>
             )}

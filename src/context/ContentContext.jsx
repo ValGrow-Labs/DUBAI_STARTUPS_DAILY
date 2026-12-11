@@ -10,8 +10,8 @@ export const ARTICLES_KEY = ["articles"];
 const CMS_WAIT_MS = 1000;
 
 /**
- * Loads stories from the CMS and swaps them into the shared data module.
- * If the API is unreachable the site falls back to the bundled stories.
+ * Loads stories from the local CMS API and swaps them into the shared data module.
+ * If the API is unreachable or returns empty, the site falls back to the bundled local stories.
  * Central CMS stories are merged into the public lists here only; the admin reads ARTICLES_KEY alone.
  */
 export const ContentProvider = ({ children }) => {
@@ -41,7 +41,7 @@ export const ContentProvider = ({ children }) => {
     );
   }
 
-  setArticles(data, cms.data);
+  setArticles(Array.isArray(data) && data.length > 0 ? data : null, cms.data);
   const cmsKey = cms.data?.length ? cms.dataUpdatedAt : 0;
 
   // re-key so every page re-reads the list after the CMS changes it

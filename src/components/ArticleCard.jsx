@@ -28,8 +28,9 @@ export const StoryOverlay = ({ article, className = "", size = "lg", eager = fal
     {article.image && (
       <img
         src={article.image}
-        alt={article.imageCaption || article.title}
+        alt={article.imageAlt || article.imageCaption || article.title}
         loading={eager ? "eager" : "lazy"}
+        fetchPriority={eager && size === "lg" ? "high" : undefined}
         className="absolute inset-0"
       />
     )}
@@ -61,7 +62,7 @@ export const StoryOverlay = ({ article, className = "", size = "lg", eager = fal
 export const StoryCard = ({ article, className = "", aspect = "aspect-[4/3]", size = "md", showDek = false }) => (
   <article data-testid={`article-card-${article.slug}`} className={`group relative flex flex-col ${className}`}>
     <div className={`tile ${aspect}`}>
-      {article.image && <img src={article.image} alt={article.imageCaption || article.title} loading="lazy" />}
+      {article.image && <img src={article.image} alt={article.imageAlt || article.imageCaption || article.title} loading="lazy" />}
     </div>
     <div className="pt-4 flex flex-1 flex-col">
       <CategoryTag slug={article.category} className="self-start" />
