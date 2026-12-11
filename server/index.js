@@ -1,4 +1,5 @@
 // Dubai Startups Daily CMS server: JSON API + image uploads + (in production) the built site.
+import { getCentralSiteArticle, withCentralArticles } from "./central-content.js";
 import express from "express";
 import fs from "node:fs";
 import path from "node:path";
@@ -37,15 +38,17 @@ app.get("/api/session", (req, res) => {
 });
 
 /* ---------- Articles ---------- */
-app.get("/api/articles", (_req, res) => {
-  res.set("Cache-Control", "no-store").json(store.list());
-});
+// Central CMS articles (approved, published, within 7 days) are appended when CENTRAL_CMS_API_URL
+// is set; local stories win on a slug clash. Without it the responses are unchanged.
+app.get("/api/articles", wrap(async (_req, res) => {
+  res.set("Cache-Control", "no-store").json(await withCentralArticles(store.list()));
+}));
 
-app.get("/api/articles/:slug", (req, res) => {
-  const a = store.get(req.params.slug);
+app.get("/api/articles/:slug", wrap(async (req, res) => {
+  const a = store.get(req.params.slug) || (await getCentralSiteArticle(req.params.slug));
   if (!a) return res.status(404).json({ error: "Story not found." });
   res.json(a);
-});
+}));
 
 app.post(
   "/api/articles",
@@ -110,11 +113,11 @@ Sitemap: https://dubai-startups-daily.vercel.app/sitemap.xml
 `);
 });
 
-app.get("/sitemap.xml", (_req, res) => {
+app.get("/sitemap.xml", wrap(async (_req, res) => {
   res.set("Content-Type", "application/xml; charset=utf-8");
   res.set("Cache-Control", "public, max-age=300");
-  res.send(generateSitemapXml(store.list()));
-});
+  res.send(generateSitemapXml(await withCentralArticles(store.list())));
+}));
 
 app.get("/sitemap-news.xml", (_req, res) => {
   res.status(404).set("Content-Type", "text/plain; charset=utf-8").send("Not found.");

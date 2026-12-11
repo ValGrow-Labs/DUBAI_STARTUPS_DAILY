@@ -1,5 +1,6 @@
 import { HTML_TEMPLATE } from "./_template.js";
 import { renderRouteHtml, getLocalArticleBySlug, getLocalArticlesForSitemap } from "../server/seo.js";
+import { getCentralSiteArticle, withCentralArticles } from "../server/central-content.js";
 
 export default async function handler(req, res) {
   const rawPath =
@@ -17,9 +18,17 @@ export default async function handler(req, res) {
     return;
   }
 
+  // Central CMS articles are fetched up front (renderRouteHtml is synchronous). Local stories win.
+  const articles = await withCentralArticles(getLocalArticlesForSitemap());
+  const match = /^\/article\/([^/]+)\/?$/.exec(normalized);
+  const centralArticle =
+    match && !getLocalArticleBySlug(decodeURIComponent(match[1]))
+      ? await getCentralSiteArticle(decodeURIComponent(match[1]))
+      : null;
+
   const { status, html } = renderRouteHtml(HTML_TEMPLATE, normalized, {
-    getArticle: getLocalArticleBySlug,
-    getArticles: getLocalArticlesForSitemap,
+    getArticle: (slug) => getLocalArticleBySlug(slug) || (centralArticle && centralArticle.slug === slug ? centralArticle : null),
+    getArticles: () => articles,
   });
 
   res.status(status);
