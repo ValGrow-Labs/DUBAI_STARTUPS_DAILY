@@ -4,7 +4,7 @@ import { ARTICLES_A } from "../src/data/stories-a.js";
 import { ARTICLES_B } from "../src/data/stories-b.js";
 
 const SITE_NAME = "Dubai Startups Daily";
-const DEFAULT_SITE_URL = "https://dubai-startups-daily.vercel.app";
+const DEFAULT_SITE_URL = "https://dubaistartupsdaily.com";
 const SITE_URL = (process.env.SITE_URL || process.env.VITE_SITE_URL || DEFAULT_SITE_URL).replace(/\/$/, "");
 const DEFAULT_OG_IMAGE = `${SITE_URL}/og-default.png`;
 const PUBLISHER_LOGO_URL = `${SITE_URL}/logo.png`;

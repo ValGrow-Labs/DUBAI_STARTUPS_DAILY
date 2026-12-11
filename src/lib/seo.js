@@ -4,7 +4,7 @@
 
 export const SITE_NAME = "Dubai Startups Daily";
 export const SITE_ABBR = "DSD";
-export const SITE_URL = (import.meta.env.VITE_SITE_URL || "https://dubai-startups-daily.vercel.app").replace(/\/$/, "");
+export const SITE_URL = (import.meta.env.VITE_SITE_URL || "https://dubaistartupsdaily.com").replace(/\/$/, "");
 export const TWITTER_HANDLE = "@DubaiDaily";
 export const DEFAULT_OG_IMAGE = `${SITE_URL}/og-default.png`;
 export const PUBLISHER_LOGO_URL = `${SITE_URL}/logo.png`;

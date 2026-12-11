@@ -6,7 +6,7 @@ export default async function handler(req, res) {
   const rawPath =
     typeof req.query?.path === "string" && req.query.path
       ? req.query.path
-      : new URL(req.url || "/", "https://dubai-startups-daily.vercel.app").pathname;
+      : new URL(req.url || "/", "https://dubaistartupsdaily.com").pathname;
 
   const normalized = rawPath.startsWith("/") ? rawPath : `/${rawPath}`;
 

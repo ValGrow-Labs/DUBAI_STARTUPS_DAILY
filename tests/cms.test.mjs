@@ -409,7 +409,7 @@ const cmsApi = (url) =>
       : json({ error: "Not found" }, 404);
 
 const get = (query = {}) => ({ method: "GET", url: "/", query });
-const VERCEL_SITE_URL = (process.env.SITE_URL || process.env.VITE_SITE_URL || "https://dubai-startups-daily.vercel.app").replace(/\/$/, "");
+const VERCEL_SITE_URL = (process.env.SITE_URL || process.env.VITE_SITE_URL || "https://dubaistartupsdaily.com").replace(/\/$/, "");
 
 test("Vercel: /api/cms/articles and /api/cms/articles/[slug] serve the CMS stories", async () => {
   await withEnvCms(`https://cms${++cmsHost}.test`, cmsApi, async () => {

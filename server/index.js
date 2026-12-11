@@ -123,7 +123,7 @@ Disallow: /admin/
 Disallow: /api/
 Disallow: /search
 
-Sitemap: https://dubai-startups-daily.vercel.app/sitemap.xml
+Sitemap: https://dubaistartupsdaily.com/sitemap.xml
 `);
 });
 
